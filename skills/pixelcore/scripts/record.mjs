@@ -13,7 +13,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { parseArgs, num, parseSize, runMain, UsageError, fmtBytes } from './lib/cli.mjs';
+import { parseArgs, num, parseSize, runMain, UsageError, fmtBytes, isMain } from './lib/cli.mjs';
 import { openPx, withParams, parseExtra, pageParams, H, contractInfo, sibling, ensureDirFor, pageProblems, loadTimeline, projectKind, printGate } from './lib/px.mjs';
 import { DEFAULT_HOOK, BASE_NOTE } from './harness.mjs';
 import { decodePNG } from './lib/png.mjs';
@@ -977,4 +977,4 @@ async function main() {
   return code;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) runMain('record', main);
+if (isMain(import.meta.url)) runMain('record', main);
