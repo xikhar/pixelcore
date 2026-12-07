@@ -126,6 +126,15 @@ skills/pixelcore/         THE SKILL: everything in it is installed
   scripts/                Node tools (+ lib/, selftest/)
 ```
 
+## Star history
+
+<a href="https://gitstars.io/repo/github/xikhar/pixelcore">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://gitstars.io/api/embed/gitstars.svg?provider=github&repo=xikhar%2Fpixelcore&theme=dark&range=90d&metric=stars">
+    <img alt="GitHub star history for xikhar/pixelcore" src="https://gitstars.io/api/embed/gitstars.svg?provider=github&repo=xikhar%2Fpixelcore&theme=light&range=90d&metric=stars">
+  </picture>
+</a>
+
 ## License
 
 MIT. See [LICENSE](LICENSE).
