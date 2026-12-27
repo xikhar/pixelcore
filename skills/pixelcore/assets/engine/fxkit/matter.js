@@ -1823,7 +1823,13 @@ layout(location = 0) out vec4 o_albedo;
 layout(location = 1) out vec4 o_aux;
 layout(location = 2) out vec4 o_mat;
 const uint LAYER = 1u, LOOSE = 2u, RUNS = 3u, MELT = 4u, CLOUD = 5u, BLAZE = 6u, MASS = 7u, HOT = 8u, EMBER = 9u;
-const ivec2 NEAR[13] = ivec2[13](ivec2(0), ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1), ivec2(1, 1), ivec2(-1, 1), ivec2(1, -1), ivec2(-1, -1), ivec2(2, 0), ivec2(-2, 0), ivec2(0, 2), ivec2(0, -2));
+/** the cells round a cell, 0 .. 12: itself, its four sides, its four corners, two cells off */
+ivec2 nearCell(int i) {
+  if (i == 0) return ivec2(0);
+  if (i < 5) return i == 1 ? ivec2(1, 0) : i == 2 ? ivec2(-1, 0) : i == 3 ? ivec2(0, 1) : ivec2(0, -1);
+  if (i < 9) return i == 5 ? ivec2(1, 1) : i == 6 ? ivec2(-1, 1) : i == 7 ? ivec2(1, -1) : ivec2(-1, -1);
+  return i == 9 ? ivec2(2, 0) : i == 10 ? ivec2(-2, 0) : i == 11 ? ivec2(0, 2) : ivec2(0, -2);
+}
 uvec4 at(ivec2 p) { return texelFetch(u_looks, ivec2(int(texelFetch(u_cells, clamp(p, ivec2(0), u_size.xy - 1), 0).r), 0), 0); }
 ivec4 form(uint m, int row) { return ivec4(texelFetch(u_forms, ivec2(int(m), row), 0)); }
 bool gap(uint k) { return k == 0u || k == CLOUD || k == BLAZE; }
@@ -1953,7 +1959,7 @@ ivec2 liquid(ivec2 p, uvec4 c, int more, float pour) {
   int t = tone(c), kin = 0, sum = 0, all = 0;
   if (t >= 0) {
     t = seen(p, c);
-    for (int i = 1; i < 5; i++) { int u = seen(p + NEAR[i], c); if (u >= 0) { all++; sum += u; if (u == t) kin++; } }
+    for (int i = 1; i < 5; i++) { int u = seen(p + nearCell(i), c); if (u >= 0) { all++; sum += u; if (u == t) kin++; } }
     if (all > 1 && kin < 2) t = (sum + all / 2) / all;
   } else if (falls(c)) t = melt == 1 ? s - 5 : s - 4;                 // (it came down in this tick, and is in the body)
   int deep = own && over > 0 && t >= 0 ? max(1, over + (3 - 2 * t) * rows.z / 14) : over;
@@ -1972,10 +1978,10 @@ ivec4 gases(ivec2 p, out vec2 n) {
   float fire = 0.0, thick = 0.0; vec2 g = vec2(0.0); uvec4 near = uvec4(0u); uint m = 0u, c = at(p).r;
   n = vec2(0.0);
   for (int i = 0; i < 13; i++) {
-    uvec4 q = at(p + NEAR[i]);
+    uvec4 q = at(p + nearCell(i));
     float a = i == 0 ? 3.0 : i < 5 ? 2.0 : 1.0;
     if (q.r == BLAZE) { fire += a * (0.4 + 0.2 * float(q.b)); if (near.r == 0u) near = q; }
-    else if (q.r == CLOUD && (q.b > 1u || i == 0 || (q.b == 1u && (i == 1 || i == 3 || i == 5)))) { thick += a; g -= vec2(NEAR[i]) * a; if (m == 0u) m = q.g; }
+    else if (q.r == CLOUD && (q.b > 1u || i == 0 || (q.b == 1u && (i == 1 || i == 3 || i == 5)))) { thick += a; g -= vec2(nearCell(i)) * a; if (m == 0u) m = q.g; }
   }
   if (c == BLAZE || fire > 1.9) return ivec4(near.g, fire < 1.5 ? 3 : fire < 3.0 ? 4 : fire < 5.0 ? 5 : fire < 8.0 ? 6 : 7, 1, near.a);   // (the flame nearest to it says in which colours)
   if (thick <= 0.9) return ivec4(0, -1, 0, 0);
@@ -2091,7 +2097,7 @@ float inside(ivec2 r, int x, int k) {
 float off(int k) { return k < u_above.x ? 1.0 - float(k) / float(u_above.x) : float(k - u_above.x) / float(max(u_above.y, 1)); }
 int lower(int k) { float d = off(k); return int(float(u_above.w) * d * d + 0.5); }
 /** How far from the middle a liquid reaches, px of depth: a pool all the way, a thread that runs down a slope is a thread */
-int reach(ivec2 p) { int n = 0; for (int i = 0; i < 13; i++) if (stands(at(p + NEAR[i])) == 1) n++; return n < 6 ? 2 : n < 8 ? 6 : 99; }
+int reach(ivec2 p) { int n = 0; for (int i = 0; i < 13; i++) if (stands(at(p + nearCell(i))) == 1) n++; return n < 6 ? 2 : n < 8 ? 6 : 99; }
 /** a mark on a heap: two cells beside each other that are both dark, or both light */
 int speck(ivec2 p, uint m) { ivec2 e = ivec2(p.x & ~1, p.y); uvec4 a = at(e), b = at(e + ivec2(1, 0)); return a.g != m || b.g != m || a.r != MASS || b.r != MASS ? 0 : a.b < 3u && b.b < 3u ? -1 : a.b > 5u && b.b > 5u ? 1 : 0; }
 /** the row of the ground in column x, near row y */
@@ -2122,7 +2128,7 @@ ivec2 beyond(ivec2 p, ivec4 w) {
 /** Does a heap glow at cell p, k px deep? 1 as far toward the viewer as the liquid beside it that heats it, 0 farther, 2: there is no liquid */
 int glows(ivec2 p, int x, int k) {
   int g = 2;
-  for (int i = 0; i < 13; i++) { ivec2 t = p + NEAR[i]; if (stands(at(t)) == 1) { g = 0; if (pondAt(t, x, k) >= 0.0 && abs(k - u_above.x) <= reach(t) * u_size.z) return 1; } }
+  for (int i = 0; i < 13; i++) { ivec2 t = p + nearCell(i); if (stands(at(t)) == 1) { g = 0; if (pondAt(t, x, k) >= 0.0 && abs(k - u_above.x) <= reach(t) * u_size.z) return 1; } }
   return g;
 }
 void slab(ivec2 q) {

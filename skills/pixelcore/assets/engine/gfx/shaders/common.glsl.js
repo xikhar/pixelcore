@@ -65,10 +65,16 @@ float okL(vec3 c) {
 }
 `;
 
-/** Ordered 4×4 Bayer threshold in (0,1), indexed by integer pixel coords (any sign). */
+/**
+ * Ordered 4×4 Bayer threshold in (0,1), indexed by integer pixel coords (any sign). Worked out, not looked up: Mali drivers
+ * (seen on a Mali-G715) refuse array constructors, `int[16](…)`, with "no default precision defined". No shader may have one.
+ */
 export const BAYER = /* glsl */`
-const int BAYER4[16] = int[16](0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5);
-float bayer4(ivec2 p) { return (float(BAYER4[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) / 16.0; }
+int bayer4i(ivec2 p) {                                      // 0 8 2 10 / 12 4 14 6 / 3 11 1 9 / 15 7 13 5
+  int x0 = p.x & 1, x1 = (p.x >> 1) & 1, y0 = p.y & 1, y1 = (p.y >> 1) & 1;
+  return (x0 ^ y0) * 8 + y0 * 4 + (x1 ^ y1) * 2 + y1;
+}
+float bayer4(ivec2 p) { return (float(bayer4i(p)) + 0.5) / 16.0; }
 `;
 
 /**
@@ -78,8 +84,10 @@ float bayer4(ivec2 p) { return (float(BAYER4[(p.y & 3) * 4 + (p.x & 3)]) + 0.5) 
  * spreadThreshold), thinned fx areas (fx.glsl.js). Feed it px of the thing's OWN layer, so the pattern scrolls with it.
  */
 export const ORDERED8 = /* glsl */`
-const int ORDERED8_B2[4] = int[4](0, 2, 3, 1);
-int ordered8(ivec2 q) { return BAYER4[(q.y & 3) * 4 + (q.x & 3)] * 4 + ORDERED8_B2[((q.y >> 2) & 1) * 2 + ((q.x >> 2) & 1)]; }
+int ordered8(ivec2 q) {
+  int bx = (q.x >> 2) & 1, by = (q.y >> 2) & 1;
+  return bayer4i(q) * 4 + (bx ^ by) * 2 + by;               // + 0 2 / 3 1
+}
 `;
 
 /**

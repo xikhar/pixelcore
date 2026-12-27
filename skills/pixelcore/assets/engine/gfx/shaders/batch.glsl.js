@@ -260,7 +260,8 @@ void main() {
   } else {
     // convex polygon: 3 or 4 half-planes; flags1 bits 0..3 mark edges that are real silhouette
     // edges (fan-internal edges do not outline or bevel)
-    vec2 V[4] = vec2[4](v_g0.xy, v_g0.zw, v_g1.xy, v_g1.zw);
+    vec2 V[4];
+    V[0] = v_g0.xy; V[1] = v_g0.zw; V[2] = v_g1.xy; V[3] = v_g1.zw;
     int n = type == T_TRI ? 3 : 4;
     float dmax = -1e9, dext = -1e9, band = -1e9;
     for (int i = 0; i < 4; i++) {
