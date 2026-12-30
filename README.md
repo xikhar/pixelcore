@@ -35,6 +35,8 @@ npx skills add xikhar/pixelcore -a claude-code
 Manual install: copy the folder `skills/pixelcore/` to `~/.claude/skills/pixelcore/` (Claude Code) or to your
 agent's skills folder (for example `.agents/skills/pixelcore/`).
 
+Run online without local setup: [generate lit pixel-art scenes, loops, or character sheets from a prompt or reference image](https://socialistic.ai/en/skill/pixelcore-db8cf8?utm_source=github&utm_medium=readme&utm_campaign=20261228-trending-ai-skill-authors&utm_content=hyperlink) in your browser (no Node.js, Chrome, or agent host required).
+
 Upgrading: install it again the same way, or replace that folder. A project made with an earlier version holds its
 own copy of the engine and stays as it is. To give it the new one, follow "Upgrading" in [CHANGELOG.md](CHANGELOG.md):
 which folders to copy, what each old call is today, what draws differently. The known limits stand there too.
